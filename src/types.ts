@@ -56,6 +56,7 @@ export interface Settings {
   palette: PaletteId;
   pixel: boolean;
   token: string;          // 可选的 GitHub token，仅存在本机浏览器
+  onboarded: boolean;     // 是否看过新手引导
 }
 
 export type PaletteId = 'sapphire' | 'amber' | 'seasalt' | 'forest';

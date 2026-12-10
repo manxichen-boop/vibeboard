@@ -29,7 +29,8 @@ export default function Overview({ data, setData, open }: Props) {
     setBusy(false);
   };
   // 打开页面时自动同步超过 30 分钟没更新的项目
-  useEffect(() => { syncAll(); /* eslint-disable-next-line */ }, []);
+  const repoKey = data.projects.map(p => p.id + ':' + (p.repo ?? '')).join('|');
+  useEffect(() => { syncAll(); /* eslint-disable-next-line */ }, [repoKey]);
 
   const progress = (id: string) => {
     const ts = data.tasks.filter(t => t.projectId === id);

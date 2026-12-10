@@ -5,7 +5,7 @@ const KEY = 'vibeboard:v1';
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 const SEED: Data = {
-  settings: { palette: 'sapphire', pixel: false, token: '' },
+  settings: { palette: 'sapphire', pixel: true, token: '', onboarded: false },
   projects: [
     { id: 'demo', name: '示例项目', type: '网页', status: '进行中', desc: '这是一个示例。填上 GitHub 仓库后会自动同步提交和 issue。', stack: ['React', 'Vite'], repo: 'manxichen-boop/vibeboard', next: '点「编辑」换成你自己的项目' },
   ],
@@ -22,7 +22,7 @@ const SEED: Data = {
 function load(): Data {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...SEED, ...JSON.parse(raw) };
+    if (raw) { const d = JSON.parse(raw); return { ...SEED, ...d, settings: { ...SEED.settings, ...d.settings } }; }
   } catch { /* 读取失败就用示例数据 */ }
   return SEED;
 }
