@@ -35,7 +35,7 @@ function TokenGuide() {
     <details className="guide">
       <summary>怎么获取 GitHub token？（约 2 分钟）</summary>
       <ol>
-        <li>登录 GitHub，打开 {link('https://github.com/settings/personal-access-tokens/new', '新建 Fine-grained token 页面')}（路径：头像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token）。</li>
+        <li>登录 GitHub，打开 {link('https://github.com/settings/personal-access-tokens/new', '新建 Fine-grained token 页面')}，点链接最快。<br />也可以手动找：点右上角头像 → 菜单里的 <b>Settings</b> → 左边栏<b>拉到最底部</b>点 <b>Developer settings</b> → 左边点 <b>Personal access tokens</b> 展开，选 <b>Fine-grained tokens</b> → 右上角 <b>Generate new token</b>。</li>
         <li><b>Token name</b> 填 <code>VibeBoard</code>；<b>Expiration</b> 选 90 天或更长，过期后按同样步骤再建一个。</li>
         <li>
           <b>Repository access</b> 二选一：
