@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Data, Project, ProjectType, Status } from '../types';
 import type { SetData } from '../App';
 import { uid } from '../store';
@@ -7,7 +7,8 @@ import ImportDialog from '../ImportDialog';
 
 const TYPES: ProjectType[] = ['网页', '游戏', '插件', 'App', '工具'];
 const STATUSES: Status[] = ['进行中', '想法', '暂停', '已上线'];
-const STALE = 30 * 60_000;
+const STALE = 2 * 60_000;          // 超过 2 分钟没同步就自动再同步（内容没变时 GitHub 回 304，不占次数）
+const INTERVAL = 10 * 60_000;      // 应用开着时每 10 分钟同步一次
 
 interface Props { data: Data; setData: SetData; open: (id: string, page: '任务看板') => void; importOpen: boolean; setImportOpen: (v: boolean) => void }
 
@@ -17,29 +18,45 @@ export default function Overview({ data, setData, open, importOpen, setImportOpe
   const [ai, setAi] = useState('全部');
   const [editing, setEditing] = useState<Project | null>(null);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState<Set<string>>(new Set());
+  const dataRef = useRef(data); dataRef.current = data;
+  const running = useRef(false);
 
   const [msg, setMsg] = useState('');
   const syncAll = async (force = false) => {
+    if (running.current) return;
+    const data = dataRef.current;   // 总是用最新数据，避免定时器拿到旧的
     const targets = data.projects.filter(p => p.repo && (force || !p.sync || Date.now() - new Date(p.sync.checkedAt).getTime() > STALE));
     if (!targets.length) { if (force) setMsg('没有连接仓库的项目'); return; }
-    setBusy(true); setMsg('');
+    running.current = true;
+    setBusy(true); setMsg(''); setSyncing(new Set(targets.map(p => p.id)));
     let ok = 0;
     await Promise.all(targets.map(async p => {
       try {
         const r = await syncRepo(p.repo!, data.settings.token, data.tasks.some(t => t.projectId === p.id && t.source?.startsWith('issue#') && t.col !== 3));
         ok++;
         setData(d => d.projects.some(x => x.id === p.id) ? mergeSync(d, p.id, r) : d);
+        setSyncing(s => { const n = new Set(s); n.delete(p.id); return n; });
       } catch (e) {
         const error = (e as Error).message;
         setData(d => ({ ...d, projects: d.projects.map(x => x.id === p.id ? { ...x, sync: { ...(x.sync ?? { pushedAt: '', commits7d: 0, openIssues: 0, url: '' }), checkedAt: new Date().toISOString(), error } } : x) }));
+        setSyncing(s => { const n = new Set(s); n.delete(p.id); return n; });
       }
     }));
-    setBusy(false);
+    setBusy(false); running.current = false;
     if (force) setMsg(`已同步 ${ok} / ${targets.length} 个项目：提交、issue、CLAUDE.md 和 TODO.md`);
   };
   // 打开页面时自动同步超过 30 分钟没更新的项目
   const repoKey = data.projects.map(p => p.id + ':' + (p.repo ?? '')).join('|');
   useEffect(() => { syncAll(); /* eslint-disable-next-line */ }, [repoKey]);
+  // 回到应用窗口时、以及开着时每 10 分钟，自动同步
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') syncAll(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(() => syncAll(), INTERVAL);
+    return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(timer); };
+    // eslint-disable-next-line
+  }, []);
 
   const progress = (id: string) => {
     const ts = data.tasks.filter(t => t.projectId === id);
@@ -124,8 +141,9 @@ export default function Overview({ data, setData, open, importOpen, setImportOpe
                     <div className="meta"><span>进度</span><span>{pr.done} / {pr.total} 任务</span></div>
                     <div className="track"><div style={{ width: pr.total ? `${(pr.done / pr.total) * 100}%` : 0 }} /></div>
                   </div>
-                  <div className="sync"><span className={'dot' + (p.sync?.error || !p.repo ? ' warn' : '')} />
-                    {p.sync?.url ? <a href={p.sync.url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>{syncLine(p)}</a> : syncLine(p)}
+                  <div className="sync"><span className={'dot' + (syncing.has(p.id) ? ' busy' : p.sync?.error || !p.repo ? ' warn' : '')} />
+                    {syncing.has(p.id) ? '正在同步…' : <>
+                    {p.sync?.url ? <a href={p.sync.url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>{syncLine(p)}</a> : syncLine(p)}</>}
                   </div>
                   {next && <div className="next"><b>下一步</b>{next}</div>}
                   <div className="row">

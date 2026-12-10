@@ -9,7 +9,10 @@
     <link rel="icon" type="image/png" href="/vibeboard/icon-192.png" />
     <link rel="apple-touch-icon" href="/vibeboard/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Silkscreen:wght@400;700&family=DotGothic16&family=JetBrains+Mono&display=swap" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 字体不阻塞首屏：先用系统字体显示，字体下载好后再替换 -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Silkscreen:wght@400;700&family=DotGothic16&family=JetBrains+Mono&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Silkscreen:wght@400;700&family=DotGothic16&family=JetBrains+Mono&display=swap" /></noscript>
   </head>
   <body>
     <div id="root"></div>

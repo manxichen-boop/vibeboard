@@ -121,3 +121,6 @@ pre.code { margin: 0; padding: 18px; background: #0B0C12; color: #E8EAF4; border
 .guide ol { margin: 12px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 .guide ul { margin: 6px 0 0; padding-left: 18px; }
 .guide code { font-family: 'JetBrains Mono', monospace; font-size: 13px; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.dot.busy { background: var(--acc); animation: pulse 0.8s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .dot.busy { animation: none; } }
