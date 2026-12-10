@@ -4,6 +4,10 @@
 
 **在线试用：** https://manxichen-boop.github.io/vibeboard/
 
+## 装成桌面应用
+
+用 Chrome 或 Edge 打开上面的网址，点地址栏右侧的「安装」图标，VibeBoard 就会变成一个独立窗口，可以从 Dock / 开始菜单打开，断网也能用。Mac 上的 Safari：文件 → 添加到程序坞。
+
 ## 功能
 
 - **项目总览**：按类型（网页 / 游戏 / 插件 / App / 工具）和状态筛选，一眼看到每个项目的进度和下一步。
