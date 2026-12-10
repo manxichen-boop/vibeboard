@@ -62,6 +62,9 @@ export default function Settings({ data, setData }: Props) {
       <section className="card">
         <h3>GitHub 同步</h3>
         <p className="desc">公开仓库不填 token 也能同步，但每小时只能请求 60 次。项目多了可以填一个 token（建一个不勾选任何权限的 token 就够读公开仓库），它只保存在这台电脑的浏览器里，导出备份时不会带上。</p>
+        <label className="field" style={{ maxWidth: 420 }}>GitHub 用户名（一键导入用）
+          <input value={s.ghUser} placeholder="例如 manxichen-boop" onChange={e => set({ ghUser: e.target.value.trim() })} />
+        </label>
         <label className="field" style={{ maxWidth: 420 }}>GitHub token
           <input type="password" value={s.token} placeholder="ghp_…" onChange={e => set({ token: e.target.value.trim() })} />
         </label>

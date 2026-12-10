@@ -2,31 +2,39 @@ import { useEffect, useState } from 'react';
 import type { Data, Project, ProjectType, Status } from '../types';
 import type { SetData } from '../App';
 import { uid } from '../store';
-import { autoStatus, syncLine, syncRepo, ago } from '../github';
+import { autoStatus, syncLine, syncRepo, mergeSync, ago } from '../github';
+import ImportDialog from '../ImportDialog';
 
 const TYPES: ProjectType[] = ['网页', '游戏', '插件', 'App', '工具'];
 const STATUSES: Status[] = ['进行中', '想法', '暂停', '已上线'];
 const STALE = 30 * 60_000;
 
-interface Props { data: Data; setData: SetData; open: (id: string, page: '任务看板') => void }
+interface Props { data: Data; setData: SetData; open: (id: string, page: '任务看板') => void; importOpen: boolean; setImportOpen: (v: boolean) => void }
 
-export default function Overview({ data, setData, open }: Props) {
+export default function Overview({ data, setData, open, importOpen, setImportOpen }: Props) {
   const [type, setType] = useState<'全部' | ProjectType>('全部');
   const [st, setSt] = useState<'全部' | Status>('全部');
   const [editing, setEditing] = useState<Project | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [msg, setMsg] = useState('');
   const syncAll = async (force = false) => {
     const targets = data.projects.filter(p => p.repo && (force || !p.sync || Date.now() - new Date(p.sync.checkedAt).getTime() > STALE));
-    if (!targets.length) return;
-    setBusy(true);
-    const results = await Promise.all(targets.map(async p => {
-      try { return [p.id, await syncRepo(p.repo!, data.settings.token)] as const; }
-      catch (e) { return [p.id, { ...(p.sync ?? { pushedAt: '', commits7d: 0, openIssues: 0, url: '' }), checkedAt: new Date().toISOString(), error: (e as Error).message }] as const; }
+    if (!targets.length) { if (force) setMsg('没有连接仓库的项目'); return; }
+    setBusy(true); setMsg('');
+    let ok = 0;
+    await Promise.all(targets.map(async p => {
+      try {
+        const r = await syncRepo(p.repo!, data.settings.token, data.tasks.some(t => t.projectId === p.id && t.source?.startsWith('issue#') && t.col !== 3));
+        ok++;
+        setData(d => d.projects.some(x => x.id === p.id) ? mergeSync(d, p.id, r) : d);
+      } catch (e) {
+        const error = (e as Error).message;
+        setData(d => ({ ...d, projects: d.projects.map(x => x.id === p.id ? { ...x, sync: { ...(x.sync ?? { pushedAt: '', commits7d: 0, openIssues: 0, url: '' }), checkedAt: new Date().toISOString(), error } } : x) }));
+      }
     }));
-    const map = new Map(results);
-    setData(d => ({ ...d, projects: d.projects.map(p => map.has(p.id) ? { ...p, sync: map.get(p.id) } : p) }));
     setBusy(false);
+    if (force) setMsg(`已同步 ${ok} / ${targets.length} 个项目：提交、issue、CLAUDE.md 和 TODO.md`);
   };
   // 打开页面时自动同步超过 30 分钟没更新的项目
   const repoKey = data.projects.map(p => p.id + ':' + (p.repo ?? '')).join('|');
@@ -58,11 +66,14 @@ export default function Overview({ data, setData, open }: Props) {
           <p className="sub">{all.length} 个项目 · {all.filter(p => p.status === '进行中').length} 个进行中{lastSync ? ` · GitHub 同步于 ${ago(lastSync)}` : ''}</p>
         </div>
         <div className="row">
-          <button className="btn" disabled={busy} onClick={() => syncAll(true)}>{busy ? '同步中…' : '立即同步'}</button>
+          <button className="btn" onClick={() => setImportOpen(true)}>从 GitHub 导入</button>
+          <button className="btn" disabled={busy} onClick={() => syncAll(true)}>{busy ? '同步中…' : '一键同步全部'}</button>
           <button className="btn primary" onClick={() => setEditing({ id: uid(), name: '', type: '网页', status: '想法', desc: '', stack: [], next: '' })}>+ 新建项目</button>
         </div>
       </div>
 
+      {msg && <p className="sub" role="status" style={{ margin: 0 }}>{msg}</p>}
+      {importOpen && <ImportDialog data={data} setData={setData} onClose={() => setImportOpen(false)} />}
       {editing && <ProjectForm p={editing} onSave={save} onCancel={() => setEditing(null)} />}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -87,6 +98,7 @@ export default function Overview({ data, setData, open }: Props) {
           <div className="grid">
             {g.items.map(p => {
               const pr = progress(p.id);
+              const next = p.next || data.tasks.find(t => t.projectId === p.id && t.col < 3)?.title;
               return (
                 <article className="card" key={p.id}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -102,7 +114,7 @@ export default function Overview({ data, setData, open }: Props) {
                   <div className="sync"><span className={'dot' + (p.sync?.error || !p.repo ? ' warn' : '')} />
                     {p.sync?.url ? <a href={p.sync.url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>{syncLine(p)}</a> : syncLine(p)}
                   </div>
-                  {p.next && <div className="next"><b>下一步</b>{p.next}</div>}
+                  {next && <div className="next"><b>下一步</b>{next}</div>}
                   <div className="row">
                     <button className="btn small" onClick={() => open(p.id, '任务看板')}>看板</button>
                     <button className="btn small" onClick={() => setEditing(data.projects.find(x => x.id === p.id)!)}>编辑</button>

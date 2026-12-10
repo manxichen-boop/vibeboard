@@ -16,6 +16,7 @@ type Page = (typeof PAGES)[number] | '设置';
 export default function App() {
   const [data, setData] = useData();
   const [page, setPage] = useState<Page>('项目总览');
+  const [importOpen, setImportOpen] = useState(false);
   const [projectId, setProjectId] = useState(data.projects[0]?.id ?? '');
   const s = data.settings;
 
@@ -35,13 +36,13 @@ export default function App() {
         </div>
       </nav>
       <main className="main">
-        {page === '项目总览' && <Overview {...props} open={openProject} />}
+        {page === '项目总览' && <Overview {...props} open={openProject} importOpen={importOpen} setImportOpen={setImportOpen} />}
         {page === '任务看板' && <Board {...props} />}
         {page === 'Prompt 与上下文' && <Prompts {...props} />}
         {page === 'AI 会话日志' && <Logs {...props} />}
         {page === '设置' && <Settings {...props} />}
       </main>
-      {!s.onboarded && <Onboarding data={data} setData={setData as SetData} onDone={id => { if (id) setProjectId(id); setPage('项目总览'); }} />}
+      {!s.onboarded && <Onboarding data={data} setData={setData as SetData} onDone={(id, imp) => { if (id) setProjectId(id); setPage('项目总览'); if (imp) setImportOpen(true); }} />}
     </div>
   );
 }

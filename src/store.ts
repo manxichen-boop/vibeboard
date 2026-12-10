@@ -5,7 +5,7 @@ const KEY = 'vibeboard:v1';
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 const SEED: Data = {
-  settings: { palette: 'sapphire', pixel: true, token: '', onboarded: false },
+  settings: { palette: 'sapphire', pixel: true, token: '', onboarded: false, ghUser: '' },
   projects: [
     { id: 'demo', name: '示例项目', type: '网页', status: '进行中', desc: '这是一个示例。填上 GitHub 仓库后会自动同步提交和 issue。', stack: ['React', 'Vite'], repo: 'manxichen-boop/vibeboard', next: '点「编辑」换成你自己的项目' },
   ],

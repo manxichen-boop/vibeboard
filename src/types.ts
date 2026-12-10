@@ -3,7 +3,7 @@ export type Status = '想法' | '进行中' | '暂停' | '已上线';
 
 export interface RepoSync {
   pushedAt: string;      // 最后一次推送
-  commits7d: number;     // 最近 7 天提交数
+  commits7d: number;     // 最近 7 天是否有推送（1/0）
   openIssues: number;
   url: string;
   checkedAt: string;
@@ -30,6 +30,7 @@ export interface Task {
   title: string;
   tag: 'UI' | '功能' | 'Bug';
   col: Column;
+  source?: string;        // 来自 GitHub 时的标识，如 issue#12、todo:文字
 }
 
 export interface Prompt {
@@ -39,6 +40,7 @@ export interface Prompt {
   title: string;
   body: string;
   uses: number;
+  source?: string;        // 来自仓库的文件名，如 CLAUDE.md
 }
 
 export interface Log {
@@ -57,6 +59,7 @@ export interface Settings {
   pixel: boolean;
   token: string;          // 可选的 GitHub token，仅存在本机浏览器
   onboarded: boolean;     // 是否看过新手引导
+  ghUser: string;         // GitHub 用户名，用于一键导入仓库
 }
 
 export type PaletteId = 'sapphire' | 'amber' | 'seasalt' | 'forest';

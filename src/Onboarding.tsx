@@ -4,7 +4,7 @@ import type { SetData } from './App';
 import { PalettePicker, StylePicker } from './pages/Settings';
 import { uid } from './store';
 
-interface Props { data: Data; setData: SetData; onDone: (projectId?: string) => void }
+interface Props { data: Data; setData: SetData; onDone: (projectId?: string, openImport?: boolean) => void }
 
 const TOUR = [
   ['项目总览', '所有项目按类型分组，连上 GitHub 后自动显示最近提交，很久没动的项目会自动标成「暂停」。'],
@@ -20,7 +20,7 @@ export default function Onboarding({ data, setData, onDone }: Props) {
   const s = data.settings;
   const set = (patch: Partial<typeof s>) => setData(d => ({ ...d, settings: { ...d.settings, ...patch } }));
 
-  const finish = () => {
+  const finish = (openImport = false) => {
     let id: string | undefined;
     if (name.trim()) {
       id = uid();
@@ -35,7 +35,7 @@ export default function Onboarding({ data, setData, onDone }: Props) {
       }));
     }
     set({ onboarded: true });
-    onDone(id);
+    onDone(id, openImport);
   };
 
   const steps = [
@@ -51,8 +51,10 @@ export default function Onboarding({ data, setData, onDone }: Props) {
       <StylePicker pixel={s.pixel} onPick={pixel => set({ pixel })} />
     </>,
     <>
-      <h2 id="ob-title">添加你的第一个项目</h2>
-      <p className="desc">填上 GitHub 仓库，VibeBoard 会自动跟进它的提交和 issue，不用你天天手动更新。也可以先跳过。</p>
+      <h2 id="ob-title">添加你的项目</h2>
+      <p className="desc">最快的方式：一键导入你 GitHub 上的所有仓库，之后提交、issue、CLAUDE.md、TODO.md 都会自动同步。</p>
+      <button className="btn primary" onClick={() => finish(true)}>从 GitHub 一键导入</button>
+      <p className="desc">或者先手动加一个：</p>
       <div className="form">
         <label className="field">项目名称<input value={name} onChange={e => setName(e.target.value)} placeholder="例如：PiggyFlow" autoFocus /></label>
         <label className="field">GitHub 仓库（可选）<input value={repo} onChange={e => setRepo(e.target.value)} placeholder="owner/name 或仓库链接" /></label>
