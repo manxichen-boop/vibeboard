@@ -12,6 +12,7 @@ export default function ImportDialog({ data, setData, onClose }: Props) {
   const [repos, setRepos] = useState<RepoInfo[] | null>(null);
   const [picked, setPicked] = useState<Record<string, ProjectType | null>>({});
   const [err, setErr] = useState('');
+  const [changed, setChanged] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const existing = new Set(data.projects.map(p => p.repo?.toLowerCase()));
 
@@ -33,7 +34,7 @@ export default function ImportDialog({ data, setData, onClose }: Props) {
 
   const chosen = repos?.filter(r => picked[r.fullName]) ?? [];
   const doImport = () => {
-    const projects = chosen.map(r => repoToProject(r, picked[r.fullName]!));
+    const projects = chosen.map(r => ({ ...repoToProject(r, picked[r.fullName]!), typeLocked: changed.has(r.fullName) }));
     setData(d => ({
       ...d,
       // 导入真实项目后，去掉还没改过的示例项目
@@ -48,7 +49,7 @@ export default function ImportDialog({ data, setData, onClose }: Props) {
       <div className="card modal" style={{ width: 'min(720px, 100%)' }}>
         <h2 id="imp-title">从 GitHub 一键导入</h2>
         <p className="desc">
-          填你的 GitHub 用户名，列出你的公开仓库，勾选要管理的就行。
+          填你的 GitHub 用户名，列出你的公开仓库，勾选要管理的就行。类型是先猜的，导入后第一次同步会看仓库里的文件重新判断（你在这里手动改过的不会被覆盖）。
           {s.token ? ' 已填 token，会同时列出私有仓库。' : ' 想导入私有仓库，先在「设置」里填 token。'}
         </p>
         <form className="row" onSubmit={load}>
@@ -85,7 +86,7 @@ export default function ImportDialog({ data, setData, onClose }: Props) {
                       </span>
                     </label>
                     {on && (
-                      <select aria-label={`${r.name} 的类型`} value={picked[r.fullName]!} onChange={e => setPicked(p => ({ ...p, [r.fullName]: e.target.value as ProjectType }))}>
+                      <select aria-label={`${r.name} 的类型`} value={picked[r.fullName]!} onChange={e => { setPicked(p => ({ ...p, [r.fullName]: e.target.value as ProjectType })); setChanged(c => new Set(c).add(r.fullName)); }}>
                         {TYPES.map(t => <option key={t}>{t}</option>)}
                       </select>
                     )}

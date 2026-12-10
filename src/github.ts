@@ -56,10 +56,39 @@ export function repoToProject(r: RepoInfo, type: ProjectType): Project {
   };
 }
 
+/* ---------- 自动检测：项目类型和 AI 工具 ---------- */
+
+const AI_MARKERS: [string, RegExp][] = [
+  ['Claude Code', /^(CLAUDE\.md|\.claude)$/],
+  ['Cursor', /^(\.cursor|\.cursorrules)$/],
+  ['Codex', /^AGENTS\.md$/],
+  ['Windsurf', /^(\.windsurfrules|\.windsurf)$/],
+  ['Gemini CLI', /^GEMINI\.md$/],
+  ['Cline', /^(\.clinerules)$/],
+];
+
+export function detectAi(names: string[]) {
+  return AI_MARKERS.filter(([, re]) => names.some(n => re.test(n))).map(([tool]) => tool);
+}
+
+// 先看文件，判断不出来返回 undefined（交给关键词猜测）
+export function detectType(names: string[], pkg: any): ProjectType | undefined {
+  const has = (n: string) => names.includes(n);
+  const deps = pkg ? Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }) : [];
+  const dep = (re: RegExp) => deps.some(d => re.test(d));
+  if (has('manifest.json') || names.some(n => n.endsWith('.user.js')) || dep(/^(wxt|plasmo|@crxjs\/vite-plugin|webextension-polyfill)$/)) return '插件';
+  if (has('project.godot') || (has('ProjectSettings') && has('Assets')) || dep(/^(phaser|pixi\.js|kaboom|kaplay|excalibur|@babylonjs\/core)$/)) return '游戏';
+  if (has('pubspec.yaml') || has('Package.swift') || names.some(n => n.endsWith('.xcodeproj')) || has('build.gradle') || has('build.gradle.kts') || dep(/^(expo|react-native)$/)) return 'App';
+  if (dep(/^(electron|@tauri-apps\/api)$/) || has('src-tauri')) return '工具';
+  if ((pkg && pkg.bin) || has('Cargo.toml')) return '工具';
+  if (has('index.html') || dep(/^(next|vite|astro|nuxt|@sveltejs\/kit|react-scripts|gatsby)$/)) return '网页';
+  return undefined;
+}
+
 /* ---------- 一键同步：提交、issue、CLAUDE.md、TODO.md ---------- */
 
 interface Issue { number: number; title: string; closed: boolean; bug: boolean }
-export interface FullSync { sync: RepoSync; issues: Issue[]; rules: { file: string; body: string } | null; todo: string | null }
+export interface FullSync { sync: RepoSync; issues: Issue[]; rules: { file: string; body: string } | null; todo: string | null; type?: ProjectType; aiTools: string[] }
 
 export async function syncRepo(repo: string, token: string, trackingIssues = false): Promise<FullSync> {
   // 每个项目通常只要 2~3 次请求：仓库信息 + 根目录文件列表 + 需要时再读 issue 和规则文件
@@ -67,13 +96,17 @@ export async function syncRepo(repo: string, token: string, trackingIssues = fal
     gh(`/repos/${repo}`, token),
     gh(`/repos/${repo}/contents/`, token).catch(() => []),
   ]);
-  const files = new Set((root as any[]).map(f => f.name));
-  const rulesFile = ['CLAUDE.md', 'AGENTS.md'].find(f => files.has(f));
-  const [issues, rules, todo] = await Promise.all([
+  const names: string[] = (root as any[]).map(f => f.name);
+  const files = new Set(names);
+  const rulesFile = ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md'].find(f => files.has(f));
+  const [issues, rules, todo, pkgText] = await Promise.all([
     info.open_issues_count > 0 || trackingIssues ? gh(`/repos/${repo}/issues?state=all&per_page=100`, token) : [],
     rulesFile ? gh(`/repos/${repo}/contents/${rulesFile}`, token, true) : null,
     files.has('TODO.md') ? gh(`/repos/${repo}/contents/TODO.md`, token, true) : null,
+    files.has('package.json') ? gh(`/repos/${repo}/contents/package.json`, token, true) : null,
   ]);
+  let pkg: any = null;
+  try { pkg = pkgText ? JSON.parse(pkgText) : null; } catch { /* package.json 格式不对就忽略 */ }
   const pushedAt: string = info.pushed_at;
   return {
     sync: {
@@ -89,6 +122,8 @@ export async function syncRepo(repo: string, token: string, trackingIssues = fal
     })),
     rules: rulesFile && rules ? { file: rulesFile, body: rules } : null,
     todo,
+    type: detectType(names, pkg),
+    aiTools: detectAi(names),
   };
 }
 
@@ -124,7 +159,7 @@ export function mergeSync(d: Data, projectId: string, r: FullSync): Data {
       : prompts.map((p, k) => k === i ? { ...p, body: r.rules!.body } : p);
   }
 
-  return { ...d, tasks, prompts, projects: d.projects.map(p => p.id === projectId ? { ...p, sync: r.sync } : p) };
+  return { ...d, tasks, prompts, projects: d.projects.map(p => p.id === projectId ? { ...p, sync: r.sync, aiTools: r.aiTools, type: !p.typeLocked && r.type ? r.type : p.type } : p) };
 }
 
 /* ---------- 显示 ---------- */
