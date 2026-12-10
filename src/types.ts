@@ -21,6 +21,8 @@ export interface Project {
   liveUrl?: string;
   next: string;
   sync?: RepoSync;
+  typeLocked?: boolean;   // 用户手动改过类型，同步时不再自动覆盖
+  aiTools?: string[];     // 自动认出的 AI 工具，如 Claude Code、Cursor
 }
 
 export type Column = 0 | 1 | 2 | 3;

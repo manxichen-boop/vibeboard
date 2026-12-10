@@ -14,6 +14,7 @@ interface Props { data: Data; setData: SetData; open: (id: string, page: '任务
 export default function Overview({ data, setData, open, importOpen, setImportOpen }: Props) {
   const [type, setType] = useState<'全部' | ProjectType>('全部');
   const [st, setSt] = useState<'全部' | Status>('全部');
+  const [ai, setAi] = useState('全部');
   const [editing, setEditing] = useState<Project | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +46,8 @@ export default function Overview({ data, setData, open, importOpen, setImportOpe
     return { done: ts.filter(t => t.col === 3).length, total: ts.length };
   };
   const all = data.projects.map(p => ({ ...p, status: autoStatus(p) }));
-  const vis = all.filter(p => st === '全部' || p.status === st);
+  const aiAll = [...new Set(all.flatMap(p => p.aiTools ?? []))];
+  const vis = all.filter(p => (st === '全部' || p.status === st) && (ai === '全部' || (ai === '未识别' ? !p.aiTools?.length : p.aiTools?.includes(ai))));
   const groups = (type === '全部' ? TYPES : [type]).map(n => ({ n, items: vis.filter(p => p.type === n) })).filter(g => g.items.length);
   const lastSync = data.projects.map(p => p.sync?.checkedAt).filter(Boolean).sort().pop();
 
@@ -89,6 +91,14 @@ export default function Overview({ data, setData, open, importOpen, setImportOpe
             <button key={l} className={'tab' + (l === st ? ' on' : '')} onClick={() => setSt(l)}>{l}</button>
           ))}
         </div>
+        {aiAll.length > 0 && (
+          <div className="row" role="group" aria-label="按 AI 工具筛选" style={{ gap: 8 }}>
+            <span className="sub" style={{ margin: 0 }}>AI 工具</span>
+            {['全部', ...aiAll, '未识别'].map(l => (
+              <button key={l} className={'pill small' + (l === ai ? ' on' : '')} onClick={() => setAi(l)}>{l}</button>
+            ))}
+          </div>
+        )}
       </div>
 
       {!groups.length && <div className="empty">没有符合条件的项目。点「新建项目」开始吧。</div>}
@@ -106,7 +116,10 @@ export default function Overview({ data, setData, open, importOpen, setImportOpe
                     <span className={'badge s-' + p.status}>{p.status}</span>
                   </div>
                   {p.desc && <p className="desc">{p.desc}</p>}
-                  <div className="row" style={{ gap: 6 }}>{p.stack.map(s => <span className="chip" key={s}>{s}</span>)}</div>
+                  <div className="row" style={{ gap: 6 }}>
+                    {p.aiTools?.map(t => <span className="chip ai" key={t}>{t}</span>)}
+                    {p.stack.map(s => <span className="chip" key={s}>{s}</span>)}
+                  </div>
                   <div>
                     <div className="meta"><span>进度</span><span>{pr.done} / {pr.total} 任务</span></div>
                     <div className="track"><div style={{ width: pr.total ? `${(pr.done / pr.total) * 100}%` : 0 }} /></div>
@@ -138,7 +151,7 @@ function ProjectForm({ p, onSave, onCancel }: { p: Project; onSave: (p: Project)
     if (!f.name.trim()) return;
     const repo = f.repo?.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '') || undefined;
     const { stackText, ...rest } = f;
-    onSave({ ...rest, name: f.name.trim(), repo, sync: repo === p.repo ? p.sync : undefined, stack: stackText.split(/[,，]/).map(s => s.trim()).filter(Boolean) });
+    onSave({ ...rest, typeLocked: p.typeLocked || f.type !== p.type || !p.name, name: f.name.trim(), repo, sync: repo === p.repo ? p.sync : undefined, stack: stackText.split(/[,，]/).map(s => s.trim()).filter(Boolean) });
   };
   return (
     <form className="card" onSubmit={submit}>
