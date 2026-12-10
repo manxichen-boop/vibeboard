@@ -124,3 +124,7 @@ pre.code { margin: 0; padding: 18px; background: #0B0C12; color: #E8EAF4; border
 .dot.busy { background: var(--acc); animation: pulse 0.8s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: 1; } to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .dot.busy { animation: none; } }
+.token-check { max-width: 560px; padding: 10px 14px; border-radius: var(--rs); border: var(--bw) solid var(--line); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.token-check.ok { border-color: var(--pop); }
+.token-check.bad { border-color: var(--hot); }
+.token-check.checking { color: var(--mute); }
