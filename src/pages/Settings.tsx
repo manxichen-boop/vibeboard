@@ -29,6 +29,32 @@ export function StylePicker({ pixel, onPick }: { pixel: boolean; onPick: (pixel:
   );
 }
 
+function TokenGuide() {
+  const link = (href: string, text: string) => <a href={href} target="_blank" rel="noreferrer">{text}</a>;
+  return (
+    <details className="guide">
+      <summary>怎么获取 GitHub token？（约 2 分钟）</summary>
+      <ol>
+        <li>登录 GitHub，打开 {link('https://github.com/settings/personal-access-tokens/new', '新建 Fine-grained token 页面')}（路径：头像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token）。</li>
+        <li><b>Token name</b> 填 <code>VibeBoard</code>；<b>Expiration</b> 选 90 天或更长，过期后按同样步骤再建一个。</li>
+        <li>
+          <b>Repository access</b> 二选一：
+          <ul>
+            <li>只管公开仓库：选 <b>Public repositories</b>，下面的权限都不用改。</li>
+            <li>也要私有仓库：选 <b>All repositories</b>（或 Only select repositories 挑几个），再在 <b>Repository permissions</b> 里把 <b>Contents</b> 和 <b>Issues</b> 都设为 <b>Read-only</b>。</li>
+          </ul>
+        </li>
+        <li>拉到最下面点 <b>Generate token</b>。</li>
+        <li>马上复制以 <code>github_pat_</code> 开头的那串字符，粘贴到下面的「GitHub token」框里。离开那个页面后就看不到了，丢了只能重新建。</li>
+      </ol>
+      <p className="desc">
+        <b>安全提示：</b>这个 token 只有读取权限，VibeBoard 不会改你仓库里的任何东西。不要把 token 发给别人或提交到代码里；
+        不想用了可以在 {link('https://github.com/settings/personal-access-tokens', 'token 列表')} 里随时删掉。
+      </p>
+    </details>
+  );
+}
+
 export default function Settings({ data, setData }: Props) {
   const s = data.settings;
   const set = (patch: Partial<S>) => setData(d => ({ ...d, settings: { ...d.settings, ...patch } }));
@@ -61,13 +87,15 @@ export default function Settings({ data, setData }: Props) {
 
       <section className="card">
         <h3>GitHub 同步</h3>
-        <p className="desc">公开仓库不填 token 也能同步，但每小时只能请求 60 次。项目多了可以填一个 token（建一个不勾选任何权限的 token 就够读公开仓库），它只保存在这台电脑的浏览器里，导出备份时不会带上。</p>
+        <p className="desc">公开仓库不填 token 也能同步，但每小时只能请求 60 次。填了 token 后上限是每小时 5000 次，还能导入和同步私有仓库。token 只保存在这台电脑的浏览器里，导出备份时不会带上。</p>
+        <TokenGuide />
         <label className="field" style={{ maxWidth: 420 }}>GitHub 用户名（一键导入用）
           <input value={s.ghUser} placeholder="例如 manxichen-boop" onChange={e => set({ ghUser: e.target.value.trim() })} />
         </label>
         <label className="field" style={{ maxWidth: 420 }}>GitHub token
-          <input type="password" value={s.token} placeholder="ghp_…" onChange={e => set({ token: e.target.value.trim() })} />
+          <input type="password" value={s.token} placeholder="github_pat_… 或 ghp_…" onChange={e => set({ token: e.target.value.trim() })} />
         </label>
+        {s.token && !/^(github_pat_|ghp_)/.test(s.token) && <p className="sub" role="alert" style={{ color: 'var(--hot)', margin: 0 }}>这看起来不像 GitHub token，它通常以 github_pat_ 或 ghp_ 开头。</p>}
       </section>
 
       <section className="card">
